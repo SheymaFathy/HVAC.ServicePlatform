@@ -1,0 +1,6 @@
+@HVAC.ServicePlatform_HostAddress = http://localhost:5202
+
+GET {{HVAC.ServicePlatform_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
