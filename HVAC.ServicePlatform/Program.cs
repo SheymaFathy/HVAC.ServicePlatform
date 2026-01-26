@@ -1,4 +1,6 @@
-﻿using HVAC.ServicePlatform.Data;
+using HVAC.ServicePlatform.Data;
+using HVAC.ServicePlatform.Entities;
+using HVAC.ServicePlatform.Enums;
 using HVAC.ServicePlatform.Repositories.Implementations;
 using HVAC.ServicePlatform.Repositories.Interfaces;
 using HVAC.ServicePlatform.Services.Implementations;
@@ -18,6 +20,19 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection"))
 );
+
+// ================= CORS =================
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAll",
+        policy =>
+        {
+            policy
+                .AllowAnyOrigin()
+                .AllowAnyMethod()
+                .AllowAnyHeader();
+        });
+});
 
 // ================= Authentication & Authorization =================
 builder.Services.AddAuthentication(options =>
@@ -41,7 +56,6 @@ builder.Services.AddAuthentication(options =>
             Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!)
         ),
 
-        // Important: Claim types must match those in the JWT
         RoleClaimType = ClaimTypes.Role,
         NameClaimType = ClaimTypes.NameIdentifier
     };
@@ -96,7 +110,8 @@ builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepositor
 builder.Services.AddScoped<IServiceRepository, ServiceRepository>();
 builder.Services.AddScoped<IServiceRequestRepository, ServiceRequestRepository>();
 builder.Services.AddScoped<IEngineerRepository, EngineerRepository>();
-//builder.Services.AddScoped<IReviewRepository, ReviewRepository>();
+builder.Services.AddScoped<IReviewRepository, ReviewRepository>();
+builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
 
 // ================= Services =================
 builder.Services.AddScoped<IServiceService, ServiceService>();
@@ -104,10 +119,34 @@ builder.Services.AddScoped<IServiceRequestService, ServiceRequestService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IJwtService, JwtService>();
 builder.Services.AddScoped<IPasswordService, PasswordService>();
-//builder.Services.AddScoped<IReviewService, ReviewService>();
+builder.Services.AddScoped<IReviewService, ReviewService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
 
 // ================= Build App =================
 var app = builder.Build();
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    var context = services.GetRequiredService<AppDbContext>();
+
+    if (!context.Users.Any(u => u.Role == UserRole.Admin))
+    {
+        var passwordService = services.GetRequiredService<IPasswordService>();
+
+        var admin = new User
+        {
+            Name = "Admin",
+            Email = "admin@hvac.com",
+            Phone = "0000000000",
+            Role = UserRole.Admin,
+            PasswordHash = passwordService.HashPassword("123456")
+        };
+
+        context.Users.Add(admin);
+        context.SaveChanges();
+    }
+}
+
 
 // ================= Middleware =================
 if (app.Environment.IsDevelopment())
@@ -118,10 +157,13 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-// Global Exception Handler (must be early)
+// CORS must come before Auth
+app.UseCors("AllowAll");
+
+// Global Exception Handler
 app.UseMiddleware<HVAC.ServicePlatform.Middleware.GlobalExceptionHandlerMiddleware>();
 
-// important: Authentication must come before Authorization
+// Authentication → Authorization (order matters)
 app.UseAuthentication();
 app.UseAuthorization();
 

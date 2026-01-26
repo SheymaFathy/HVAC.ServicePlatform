@@ -1,4 +1,4 @@
-﻿using HVAC.ServicePlatform.Data;
+using HVAC.ServicePlatform.Data;
 using HVAC.ServicePlatform.Entities;
 using HVAC.ServicePlatform.Repositories.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -26,6 +26,23 @@ namespace HVAC.ServicePlatform.Repositories.Implementations
             return await _context.Engineers
                 .Include(e => e.User)
                 .FirstOrDefaultAsync(e => e.UserId == userId);
+        }
+
+        public async Task<IEnumerable<Engineer>> GetAllAsync()
+        {
+            return await _context.Engineers
+                .Include(e => e.User)
+                .ToListAsync();
+        }
+
+        public async Task AddAsync(Engineer engineer)
+        {
+            await _context.Engineers.AddAsync(engineer);
+        }
+
+        public async Task SaveChangesAsync()
+        {
+            await _context.SaveChangesAsync();
         }
     }
 

@@ -1,4 +1,4 @@
-﻿using HVAC.ServicePlatform.Entities;
+using HVAC.ServicePlatform.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace HVAC.ServicePlatform.Data
@@ -16,6 +16,7 @@ namespace HVAC.ServicePlatform.Data
         public DbSet<Service> Services => Set<Service>();
         public DbSet<ServiceRequest> ServiceRequests => Set<ServiceRequest>();
         public DbSet<Review> Reviews => Set<Review>();
+        public DbSet<Notification> Notifications => Set<Notification>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -26,6 +27,7 @@ namespace HVAC.ServicePlatform.Data
             ConfigureService(modelBuilder);
             ConfigureServiceRequest(modelBuilder);
             ConfigureReview(modelBuilder);
+            ConfigureNotification(modelBuilder);
         }
 
         private void ConfigureUser(ModelBuilder modelBuilder)
@@ -107,25 +109,40 @@ namespace HVAC.ServicePlatform.Data
         {
             modelBuilder.Entity<ServiceRequest>(entity =>
             {
-                // Customer ↔ ServiceRequest
+                // Customer ServiceRequest
                 entity.HasOne(r => r.Customer)
                     .WithMany(u => u.CustomerServiceRequests)
                     .HasForeignKey(r => r.CustomerId)
                     .OnDelete(DeleteBehavior.Restrict);
 
-                // Engineer ↔ ServiceRequest
+                // Engineer ServiceRequest
                 entity.HasOne(r => r.Engineer)
                     .WithMany(e => e.ServiceRequests)
                     .HasForeignKey(r => r.EngineerId)
                     .OnDelete(DeleteBehavior.SetNull);
 
-                // Service ↔ ServiceRequest
+                // Service ServiceRequest
                 entity.HasOne(r => r.Service)
                     .WithMany(s => s.ServiceRequests)
                     .HasForeignKey(r => r.ServiceId)
                     .OnDelete(DeleteBehavior.Restrict);
+
+                // Decimal precision
+                entity.Property(r => r.EstimatedPrice)
+                    .HasPrecision(10, 2)
+                    .IsRequired();
+
+                entity.Property(r => r.FinalPrice)
+                    .HasPrecision(10, 2);
+
+                entity.Property(r => r.Status)
+                    .IsRequired();
+
+                entity.Property(r => r.PreferredDateTime)
+                    .IsRequired();
             });
         }
+
 
         private void ConfigureReview(ModelBuilder modelBuilder)
         {
@@ -148,6 +165,30 @@ namespace HVAC.ServicePlatform.Data
                     .WithMany()
                     .HasForeignKey(r => r.CustomerId)
                     .OnDelete(DeleteBehavior.NoAction);
+            });
+        }
+
+        private void ConfigureNotification(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<Notification>(entity =>
+            {
+                entity.Property(n => n.Title)
+                    .IsRequired()
+                    .HasMaxLength(200);
+
+                entity.Property(n => n.Message)
+                    .IsRequired()
+                    .HasMaxLength(1000);
+
+                entity.HasOne(n => n.User)
+                    .WithMany()
+                    .HasForeignKey(n => n.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(n => n.ServiceRequest)
+                    .WithMany()
+                    .HasForeignKey(n => n.ServiceRequestId)
+                    .OnDelete(DeleteBehavior.SetNull);
             });
         }
     }

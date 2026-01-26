@@ -1,4 +1,5 @@
-﻿using HVAC.ServicePlatform.Entities;
+using HVAC.ServicePlatform.DTOs;
+using HVAC.ServicePlatform.Entities;
 using HVAC.ServicePlatform.Enums;
 using HVAC.ServicePlatform.Repositories.Interfaces;
 using HVAC.ServicePlatform.Services.Interfaces;
@@ -10,15 +11,18 @@ namespace HVAC.ServicePlatform.Services.Implementations
         private readonly IServiceRequestRepository _requestRepo;
         private readonly IEngineerRepository _engineerRepo;
         private readonly IServiceRepository _serviceRepo;
+        private readonly INotificationService _notificationService;
 
         public ServiceRequestService(
             IServiceRequestRepository requestRepo,
             IEngineerRepository engineerRepo,
-            IServiceRepository serviceRepo)
+            IServiceRepository serviceRepo,
+            INotificationService notificationService)
         {
             _requestRepo = requestRepo;
             _engineerRepo = engineerRepo;
             _serviceRepo = serviceRepo;
+            _notificationService = notificationService;
         }
 
         // ================= Customer =================
@@ -88,6 +92,25 @@ namespace HVAC.ServicePlatform.Services.Implementations
             request.Status = RequestStatus.Assigned;
 
             await _requestRepo.SaveChangesAsync();
+
+            // Create notifications
+            // Notify engineer
+            await _notificationService.CreateNotificationAsync(new CreateNotificationDto
+            {
+                UserId = engineer.UserId,
+                ServiceRequestId = requestId,
+                Title = "New Service Request Assigned",
+                Message = $"You have been assigned to service request #{requestId}. Please review and start work when ready."
+            });
+
+            // Notify customer
+            await _notificationService.CreateNotificationAsync(new CreateNotificationDto
+            {
+                UserId = request.CustomerId,
+                ServiceRequestId = requestId,
+                Title = "Engineer Assigned",
+                Message = $"An engineer has been assigned to your service request #{requestId}. Work will begin soon."
+            });
         }
 
         // ================= Engineer =================
@@ -122,6 +145,15 @@ namespace HVAC.ServicePlatform.Services.Implementations
 
             request.Status = RequestStatus.InProgress;
             await _requestRepo.SaveChangesAsync();
+
+            // Notify customer
+            await _notificationService.CreateNotificationAsync(new CreateNotificationDto
+            {
+                UserId = request.CustomerId,
+                ServiceRequestId = requestId,
+                Title = "Work Started",
+                Message = $"Work has started on your service request #{requestId}."
+            });
         }
 
         public async Task CompleteRequestAsync(
@@ -146,6 +178,15 @@ namespace HVAC.ServicePlatform.Services.Implementations
             request.CompletedAt = DateTime.UtcNow;
 
             await _requestRepo.SaveChangesAsync();
+
+            // Notify customer
+            await _notificationService.CreateNotificationAsync(new CreateNotificationDto
+            {
+                UserId = request.CustomerId,
+                ServiceRequestId = requestId,
+                Title = "Service Request Completed",
+                Message = $"Your service request #{requestId} has been completed. Final price: {finalPrice:C}. Please leave a review if you're satisfied."
+            });
         }
     }
 }

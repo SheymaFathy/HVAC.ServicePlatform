@@ -1,13 +1,20 @@
-﻿using AutoMapper;
+using AutoMapper;
 using HVAC.ServicePlatform.DTOs.Reviews;
 using HVAC.ServicePlatform.Entities;
 
-public class ReviewProfile : Profile
+namespace HVAC.ServicePlatform.Mapping
 {
-    public ReviewProfile()
+    public class ReviewProfile : Profile
     {
-        CreateMap<Review, ReviewResponseDto>()
-            .ForMember(d => d.CustomerName,
-                o => o.MapFrom(s => s.Customer.Name));
+        public ReviewProfile()
+        {
+            CreateMap<Review, ReviewResponseDto>()
+                .ForMember(d => d.CustomerName,
+                    o => o.MapFrom(s => s.Customer.Name))
+                .ForMember(d => d.ServiceRequestId,
+                    o => o.MapFrom(s => s.ServiceRequestId))
+                .ForMember(d => d.EngineerName,
+                    o => o.MapFrom(s => s.Engineer.User.Name));
+        }
     }
 }

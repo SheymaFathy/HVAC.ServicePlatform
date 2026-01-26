@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace HVAC.ServicePlatform.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260121191412_FixRelations")]
-    partial class FixRelations
+    [Migration("20260126194507_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -62,7 +62,7 @@ namespace HVAC.ServicePlatform.Migrations
                     b.ToTable("Engineers");
                 });
 
-            modelBuilder.Entity("HVAC.ServicePlatform.Entities.Review", b =>
+            modelBuilder.Entity("HVAC.ServicePlatform.Entities.Notification", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -70,37 +70,41 @@ namespace HVAC.ServicePlatform.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Comment")
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("CustomerId")
+                    b.Property<bool>("IsRead")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("ReadAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ServiceRequestId")
                         .HasColumnType("int");
 
-                    b.Property<int>("EngineerId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("Rating")
-                        .HasColumnType("int");
-
-                    b.Property<int>("ServiceRequestId")
-                        .HasColumnType("int");
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("CustomerId");
+                    b.HasIndex("ServiceRequestId");
 
-                    b.HasIndex("EngineerId");
+                    b.HasIndex("UserId");
 
-                    b.HasIndex("ServiceRequestId")
-                        .IsUnique();
-
-                    b.ToTable("Reviews");
+                    b.ToTable("Notifications");
                 });
 
             modelBuilder.Entity("HVAC.ServicePlatform.Entities.Service", b =>
@@ -179,10 +183,12 @@ namespace HVAC.ServicePlatform.Migrations
                         .HasColumnType("int");
 
                     b.Property<decimal>("EstimatedPrice")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
 
                     b.Property<decimal?>("FinalPrice")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
 
                     b.Property<string>("Notes")
                         .HasColumnType("nvarchar(max)");
@@ -254,6 +260,47 @@ namespace HVAC.ServicePlatform.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("Review", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Comment")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EngineerId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ServiceRequestId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("EngineerId");
+
+                    b.HasIndex("ServiceRequestId")
+                        .IsUnique();
+
+                    b.ToTable("Reviews");
+                });
+
             modelBuilder.Entity("HVAC.ServicePlatform.Entities.Engineer", b =>
                 {
                     b.HasOne("HVAC.ServicePlatform.Entities.User", "User")
@@ -265,31 +312,22 @@ namespace HVAC.ServicePlatform.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("HVAC.ServicePlatform.Entities.Review", b =>
+            modelBuilder.Entity("HVAC.ServicePlatform.Entities.Notification", b =>
                 {
-                    b.HasOne("HVAC.ServicePlatform.Entities.User", "Customer")
-                        .WithMany()
-                        .HasForeignKey("CustomerId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
-                    b.HasOne("HVAC.ServicePlatform.Entities.Engineer", "Engineer")
-                        .WithMany()
-                        .HasForeignKey("EngineerId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-
                     b.HasOne("HVAC.ServicePlatform.Entities.ServiceRequest", "ServiceRequest")
-                        .WithOne("Review")
-                        .HasForeignKey("HVAC.ServicePlatform.Entities.Review", "ServiceRequestId")
+                        .WithMany()
+                        .HasForeignKey("ServiceRequestId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("HVAC.ServicePlatform.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Customer");
-
-                    b.Navigation("Engineer");
-
                     b.Navigation("ServiceRequest");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("HVAC.ServicePlatform.Entities.ServiceRequest", b =>
@@ -316,6 +354,33 @@ namespace HVAC.ServicePlatform.Migrations
                     b.Navigation("Engineer");
 
                     b.Navigation("Service");
+                });
+
+            modelBuilder.Entity("Review", b =>
+                {
+                    b.HasOne("HVAC.ServicePlatform.Entities.User", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("HVAC.ServicePlatform.Entities.Engineer", "Engineer")
+                        .WithMany()
+                        .HasForeignKey("EngineerId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("HVAC.ServicePlatform.Entities.ServiceRequest", "ServiceRequest")
+                        .WithOne("Review")
+                        .HasForeignKey("Review", "ServiceRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("Engineer");
+
+                    b.Navigation("ServiceRequest");
                 });
 
             modelBuilder.Entity("HVAC.ServicePlatform.Entities.Engineer", b =>

@@ -8,9 +8,8 @@ namespace HVAC.ServicePlatform.Controllers
     [ApiController]
     public abstract class BaseController : ControllerBase
     {
-        /// <summary>
-        /// Logged-in User Id (from JWT)
-        /// </summary>
+      /// Logged-in User Id (from JWT)
+  
         protected int UserId
         {
             get
@@ -27,9 +26,9 @@ namespace HVAC.ServicePlatform.Controllers
             }
         }
 
-        /// <summary>
+   
         /// Role checks (JWT-based)
-        /// </summary>
+      
         protected bool IsAdmin => User.IsInRole("Admin");
         protected bool IsEngineer => User.IsInRole("Engineer");
         protected bool IsCustomer => User.IsInRole("Customer");
